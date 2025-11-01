@@ -126,9 +126,17 @@ replacing <file="…"> blocks as needed. Commentary goes outside those tags."""
         try:
             agent = self._create_agent()
             temperature = self.config.get_temperature()
+            timeout = self.config.get_timeout()
 
+            # Build model settings
+            model_settings = {}
             if temperature is not None:
-                result = await agent.run(master_prompt, model_settings={"temperature": temperature})
+                model_settings["temperature"] = temperature
+            if timeout is not None:
+                model_settings["timeout"] = timeout
+
+            if model_settings:
+                result = await agent.run(master_prompt, model_settings=model_settings)
             else:
                 result = await agent.run(master_prompt)
 
@@ -138,18 +146,21 @@ replacing <file="…"> blocks as needed. Commentary goes outside those tags."""
                 "provider": self.config.provider,
                 "model": self.config.model,
                 "temperature": temperature,
+                "timeout": timeout,
                 "context_length": len(master_prompt),
                 "task": task,
             }
 
         except Exception as e:
             temperature = self.config.get_temperature()
+            timeout = self.config.get_timeout()
             return {
                 "error": str(e),
                 "status": "failed",
                 "provider": self.config.provider,
                 "model": self.config.model,
                 "temperature": temperature,
+                "timeout": timeout,
                 "context_length": len(master_prompt),
                 "task": task,
                 "master_prompt": master_prompt,
