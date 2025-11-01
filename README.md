@@ -132,11 +132,49 @@ phone-a-friend-mcp-server --model "o3"
 export PHONE_A_FRIEND_MODEL="o3"
 ```
 
+### Timeout Configuration
+
+For thinking models that require extended processing time, you can configure request timeouts:
+
+**CLI Example:**
+```bash
+phone-a-friend-mcp-server --provider openai --timeout 600  # 10 minutes
+```
+
+**Environment Variable Example:**
+```bash
+export PHONE_A_FRIEND_TIMEOUT=600
+phone-a-friend-mcp-server
+```
+
+**MCP Client Configuration:**
+```json
+{
+  "mcpServers": {
+    "phone-a-friend": {
+      "command": "uvx",
+      "args": [
+        "phone-a-friend-mcp-server",
+        "--provider", "openai",
+        "--api-key", "<YOUR_API_KEY>",
+        "--timeout", "600"
+      ]
+    }
+  }
+}
+```
+
+**Recommended timeout values:**
+- **Standard models** (GPT-4, Claude 3.5): 300 seconds (default)
+- **Thinking models** (O3, Claude 4 Opus): 600-1200 seconds
+- **Complex reasoning tasks**: 1200-3600 seconds
+
 ### Additional Options
 
 | Feature | CLI Flag | Environment Variable | Default |
 | :--- | :--- | :--- | :--- |
 | **Temperature** | `--temperature 0.5` | `PHONE_A_FRIEND_TEMPERATURE` | `0.4` |
+| **Timeout** | `--timeout 600` | `PHONE_A_FRIEND_TIMEOUT` | `300` (5 minutes) |
 | **Base URL** | `--base-url ...` | `PHONE_A_FRIEND_BASE_URL` | Provider default |
 
 ## Use Cases 🎯

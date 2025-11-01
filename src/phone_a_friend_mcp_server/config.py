@@ -4,7 +4,7 @@ import os
 class PhoneAFriendConfig:
     """Centralized configuration for Phone-a-Friend MCP server."""
 
-    def __init__(self, api_key: str | None = None, model: str | None = None, base_url: str | None = None, provider: str | None = None, temperature: float | None = None) -> None:
+    def __init__(self, api_key: str | None = None, model: str | None = None, base_url: str | None = None, provider: str | None = None, temperature: float | None = None, timeout: float | None = None) -> None:
         """Initialize configuration with provided values.
 
         Args:
@@ -13,12 +13,14 @@ class PhoneAFriendConfig:
             base_url: Custom base URL for API (optional, providers use defaults)
             provider: Provider type ('openai', 'openrouter', 'anthropic', 'google')
             temperature: Temperature value for the model (0.0-2.0), overrides defaults
+            timeout: Timeout value for requests in seconds (30-3600), defaults to 300
         """
         self.api_key = api_key
         self.provider = provider or self._detect_provider()
         self.model = model or self._get_default_model()
         self.base_url = base_url
         self.temperature = self._validate_temperature(temperature)
+        self.timeout = self._validate_timeout(timeout)
 
         if not self.api_key:
             raise ValueError(f"Missing required API key for {self.provider}. Set {self._get_env_var_name()} environment variable or pass --api-key")
@@ -79,6 +81,28 @@ class PhoneAFriendConfig:
 
         return default_temperatures.get(self.model)
 
+    def _validate_timeout(self, timeout: float | None) -> float:
+        """Validate timeout value or get from environment variable."""
+        timeout_value = timeout
+        if timeout_value is None:
+            env_timeout = os.environ.get("PHONE_A_FRIEND_TIMEOUT")
+            if env_timeout is not None:
+                try:
+                    timeout_value = float(env_timeout)
+                except ValueError:
+                    raise ValueError(f"Invalid timeout value in PHONE_A_FRIEND_TIMEOUT: {env_timeout}")
+
+        if timeout_value is None:
+            timeout_value = 300.0  # Default 5 minutes
+
+        if timeout_value is not None:
+            if not isinstance(timeout_value, int | float):
+                raise ValueError(f"Timeout must be a number, got {type(timeout_value).__name__}")
+            if not (30.0 <= timeout_value <= 3600.0):
+                raise ValueError(f"Timeout must be between 30 and 3600 seconds, got {timeout_value}")
+
+        return timeout_value
+
     def get_temperature(self) -> float | None:
         """Get the temperature setting for the current model.
 
@@ -86,3 +110,11 @@ class PhoneAFriendConfig:
             Temperature value if set, None otherwise
         """
         return self.temperature
+
+    def get_timeout(self) -> float:
+        """Get the timeout setting for requests.
+
+        Returns:
+            Timeout value in seconds
+        """
+        return self.timeout
